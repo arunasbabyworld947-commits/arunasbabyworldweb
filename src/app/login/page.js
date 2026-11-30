@@ -1,6 +1,6 @@
 'use client';
 import { useState, useRef, Suspense } from 'react';
-import { signIn } from 'next-auth/react';
+import { signIn, getSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -19,6 +19,8 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
   const [rememberMe, setRememberMe] = useState(false);
+  // Shoppers sign in with their phone; the admin and older accounts use their email
+  const [useEmail, setUseEmail] = useState(false);
   const [captchaToken, setCaptchaToken] = useState('');
   const captchaRef = useRef(null);
 
@@ -42,8 +44,12 @@ function LoginForm() {
     }
     // Phone number is the login ID. Older accounts without a phone number can type their email instead.
     const typed = form.phone.trim();
-    const isEmail = typed.includes('@');
+    const isEmail = useEmail || typed.includes('@');
     const phone = isEmail ? '' : normalizePhone(typed);
+    if (isEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
     if (!isEmail && !phone) {
       toast.error('Please enter a valid 10-digit mobile number');
       return;
@@ -78,9 +84,15 @@ function LoginForm() {
       if (result?.error === 'INVALID_PHONE') {
         throw new Error('Please enter a valid 10-digit mobile number');
       }
-      if (result?.error) throw new Error('Invalid phone number or password');
+      if (result?.error) throw new Error(isEmail ? 'Invalid email or password' : 'Invalid phone number or password');
 
       toast.success('Welcome back! 🎉');
+      // Admins go to the dashboard unless they were sent here from a specific page
+      const session = await getSession();
+      if (session?.user?.role === 'admin' && redirect === '/') {
+        window.location.href = '/admin/dashboard';
+        return;
+      }
       router.push(redirect);
       router.refresh();
     } catch (err) {
@@ -141,25 +153,34 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="form">
           {/* Phone number */}
           <div className="field">
-            <label className="label" htmlFor="phone">Phone Number</label>
+            <label className="label" htmlFor="phone">{useEmail ? 'Email' : 'Phone Number'}</label>
             <div className={`input-box ${focusedField === 'phone' ? 'active' : ''}`}>
-              <span className="field-icon">📞</span>
+              <span className="field-icon">{useEmail ? '✉️' : '📞'}</span>
               <input
                 id="phone"
-                type="tel"
-                inputMode="tel"
+                key={useEmail ? 'email' : 'tel'}
+                type={useEmail ? 'email' : 'tel'}
+                inputMode={useEmail ? 'email' : 'tel'}
                 value={form.phone}
                 onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-                placeholder="10-digit mobile number"
+                placeholder={useEmail ? 'you@example.com' : '10-digit mobile number'}
                 required
-                autoComplete="tel"
+                autoComplete={useEmail ? 'email' : 'tel'}
+                autoCapitalize="none"
                 className="input"
                 onFocus={() => setFocusedField('phone')}
                 onBlur={() => setFocusedField(null)}
               />
             </div>
             <p style={{ margin: '6px 2px 0', fontSize: '0.74rem', color: '#8A9BA3', lineHeight: 1.4 }}>
-              Registered earlier without a phone number? Enter your email here instead.
+              {useEmail ? 'Have a phone number on your account? ' : 'Admin, or registered without a phone number? '}
+              <button
+                type="button"
+                onClick={() => { setUseEmail((v) => !v); setForm((f) => ({ ...f, phone: '' })); }}
+                style={{ background: 'none', border: 0, padding: 0, color: '#E53935', fontWeight: 700, fontSize: 'inherit', cursor: 'pointer', textDecoration: 'underline', fontFamily: 'inherit' }}
+              >
+                {useEmail ? 'Use phone number' : 'Sign in with email'}
+              </button>
             </p>
           </div>
 

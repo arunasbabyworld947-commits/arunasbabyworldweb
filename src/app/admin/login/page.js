@@ -431,44 +431,6 @@ export default function AdminLoginPage() {
             }}>← Back to Arunas Baby World Store</Link>
           </div>
 
-          {/* Demo credentials */}
-          <div style={{
-            padding: '12px 16px',
-            background: 'rgba(229,57,53,0.04)',
-            border: '1px solid rgba(229,57,53,0.10)',
-            borderRadius: '12px',
-            display: 'flex', alignItems: 'center', gap: '10px',
-          }}>
-            <span style={{ fontSize: '0.9rem', flexShrink: 0 }}>💡</span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <span style={{
-                fontSize: '0.65rem', color: '#E53935',
-                fontWeight: '800', textTransform: 'uppercase',
-                letterSpacing: '0.5px', display: 'block', marginBottom: '2px',
-              }}>Demo Admin</span>
-              <span style={{
-                fontSize: '0.72rem',
-                color: 'rgba(255,255,255,0.28)',
-                fontWeight: '500',
-              }}>admin@arunas.com / admin123</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setForm({ email: 'Arunasbabyworld@gmail.com', password: 'admin123' });
-                toast.success('Credentials filled! 🎉');
-              }}
-              style={{
-                padding: '5px 14px',
-                background: 'rgba(229,57,53,0.12)',
-                border: '1px solid rgba(229,57,53,0.20)',
-                borderRadius: '8px', color: '#E53935',
-                fontSize: '0.70rem', fontWeight: '800',
-                cursor: 'pointer', fontFamily: 'inherit',
-                whiteSpace: 'nowrap', flexShrink: 0,
-              }}
-            >Fill</button>
-          </div>
 
         </div>
 
