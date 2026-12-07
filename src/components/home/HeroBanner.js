@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import styles from './HeroBanner.module.css';
+import LazyVideo from '@/components/common/LazyVideo';
 
 const defaultBanners = [
   {
@@ -111,15 +112,12 @@ function HeroMedia({ panel, isActive, muted, onToggleMute }) {
   if (isVideo) {
     return (
       <>
-        <video
-          ref={videoRef}
+        <LazyVideo
+          videoRef={videoRef}
           className={styles.heroMedia}
           src={panel.url}
-          autoPlay
+          active={isActive}
           muted={muted}
-          loop
-          playsInline
-          preload="metadata"
         />
         <button
           type="button"

@@ -9,6 +9,15 @@ import {
   productPrices, productInStock, shippingCost, shippingDetailsLd, RETURN_POLICY_LD,
 } from '@/lib/seo';
 
+// Served ready-made from the nearest Vercel server and rebuilt at most every
+// 2 minutes (and right away when the admin edits the product)
+export const revalidate = 120;
+
+// No pages are built ahead of time; each product page is built on its first visit and then cached
+export async function generateStaticParams() {
+  return [];
+}
+
 // ================================================
 // HELPERS
 // ================================================

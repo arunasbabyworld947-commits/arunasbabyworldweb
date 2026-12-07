@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import prisma from '@/lib/prisma';
 import { invalidateSearchIndex } from '@/lib/search';
+import { revalidatePath } from 'next/cache';
 
 export async function GET(request, { params }) {
   try {
@@ -93,6 +94,7 @@ export async function PUT(request, { params }) {
     });
 
     invalidateSearchIndex();
+    revalidatePath(`/products/${product.slug || product.id}`);
     return NextResponse.json({ product });
   } catch (error) {
     console.error('Product PUT error:', error);
@@ -116,6 +118,7 @@ export async function DELETE(request, { params }) {
     await prisma.review.deleteMany({ where: { productId: id } });
     await prisma.product.delete({ where: { id } });
     invalidateSearchIndex();
+    revalidatePath(`/products/${existing.slug || existing.id}`);
 
     return NextResponse.json({ message: 'Product deleted successfully' });
   } catch (error) {

@@ -1,0 +1,202 @@
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  color: #1B3540;
+  font-family: 'Nunito', sans-serif;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #4F6B76;
+  margin-bottom: 12px;
+}
+
+.crumbs a {
+  color: #264653;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.crumbs a:hover { text-decoration: underline; }
+
+.title {
+  font-family: 'Baloo 2', 'Nunito', sans-serif;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0 0 8px;
+  color: #264653;
+}
+
+.updated {
+  margin: 0 0 20px;
+  font-size: 0.85rem;
+  color: #4F6B76;
+}
+
+.lead {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  margin: 0 0 14px;
+}
+
+.toc {
+  background: #FFFBF3;
+  border: 1px solid #F3E7CC;
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin: 22px 0 8px;
+}
+
+.toc p {
+  margin: 0 0 8px;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #E53935;
+}
+
+.toc ol {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.9;
+}
+
+.toc a {
+  color: #264653;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.toc a:hover { text-decoration: underline; }
+
+.section { scroll-margin-top: calc(var(--header-height, 120px) + 12px); }
+
+.section h2 {
+  font-family: 'Baloo 2', 'Nunito', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #264653;
+  margin: 32px 0 10px;
+}
+
+.section p {
+  line-height: 1.75;
+  margin: 0 0 12px;
+}
+
+.section ul {
+  margin: 0 0 14px;
+  padding-left: 22px;
+  line-height: 1.8;
+}
+
+.shopLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 6px 0 4px;
+}
+
+.shopLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #264653;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
+.shopLinks a:hover { background: #1B3540; }
+
+.faq h2 {
+  font-family: 'Baloo 2', 'Nunito', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #264653;
+  margin: 36px 0 12px;
+}
+
+.faq details {
+  border: 1px solid #E8E2D2;
+  border-radius: 14px;
+  background: #fff;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+}
+
+.faq summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: #264653;
+}
+
+.faq details p {
+  margin: 10px 0 0;
+  line-height: 1.7;
+}
+
+.more {
+  margin-top: 40px;
+  border-top: 1px solid #EEE6D3;
+  padding-top: 20px;
+}
+
+.more h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #264653;
+  margin: 0 0 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: block;
+  height: 100%;
+  background: #fff;
+  border: 1px solid #E8E2D2;
+  border-radius: 16px;
+  padding: 18px;
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: 0 8px 22px rgba(38, 70, 83, 0.12);
+  transform: translateY(-2px);
+}
+
+.card h2,
+.card h3 {
+  font-family: 'Baloo 2', 'Nunito', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #264653;
+  margin: 0 0 8px;
+}
+
+.card p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #4F6B76;
+}

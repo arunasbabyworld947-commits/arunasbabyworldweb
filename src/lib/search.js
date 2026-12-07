@@ -12,6 +12,8 @@
  * The index holds light fields of every active product and is cached in memory.
  */
 import prisma from '@/lib/prisma';
+import { unstable_cache, revalidateTag } from 'next/cache';
+import { gzipSync, gunzipSync } from 'node:zlib';
 
 /* ───────────────────────── text normalisation ───────────────────────── */
 
@@ -163,11 +165,17 @@ const FIELDS = Object.keys(FIELD_WEIGHTS);
 
 export const brandKey = (b) => String(b || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-const TTL_MS = 60 * 1000;
-let cache = { builtAt: 0, promise: null };
+// The index is rebuilt in the background once it is 5 minutes old (or straight after an
+// admin edit); shoppers keep using the previous one meanwhile, so nobody waits for a rebuild.
+const TTL_MS = 5 * 60 * 1000;
+let cache = { builtAt: 0, promise: null, refreshing: false };
+
+const INDEX_TAG = 'search-index';
 
 export function invalidateSearchIndex() {
-  cache = { builtAt: 0, promise: null };
+  cache = { ...cache, builtAt: 0 };
+  // Also drop the copy Vercel keeps for every server (see loadIndexRows)
+  try { revalidateTag(INDEX_TAG, 'max'); } catch { /* outside a request, e.g. scripts */ }
 }
 
 /** Use the stored gender; when empty, infer it from the title ("Girls Dress" -> girl). */
@@ -181,18 +189,91 @@ function inferGender(gender, name) {
   return '';
 }
 
-async function buildIndex() {
-  const rows = await prisma.product.findMany({
-    where: { isActive: true },
-    select: {
-      id: true, name: true, slug: true, brand: true, tags: true, gender: true, color: true,
-      material: true, ageGroup: true, shortDescription: true, description: true,
-      price: true, discountPrice: true, discountPercent: true, stock: true, rating: true,
-      numReviews: true, isFeatured: true, isTrending: true, createdAt: true, categoryId: true,
-      images: true, colorVariants: { select: { colorName: true } },
-      category: { select: { id: true, name: true, slug: true } },
-    },
+// Values from a raw MongoDB query come in extended-JSON wrappers ({ $oid }, { $date }…)
+const unwrap = (v) => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+  if ('$oid' in v) return v.$oid;
+  if ('$date' in v) return typeof v.$date === 'object' ? Number(v.$date.$numberLong) : v.$date;
+  for (const k of ['$numberInt', '$numberLong', '$numberDouble', '$numberDecimal']) if (k in v) return Number(v[k]);
+  return v;
+};
+const num = (v) => (v === null || v === undefined ? v : Number(unwrap(v)));
+
+/**
+ * Only what the index needs, cut down by the database: the start of each description and
+ * the first image address. (Loading whole products moved about 2.8 MB and took 30+ seconds.)
+ */
+async function loadIndexRowsFromDb() {
+  const [raw, cats] = await Promise.all([
+    prisma.product.aggregateRaw({
+      pipeline: [
+        { $match: { isActive: true } },
+        {
+          $project: {
+            name: 1, slug: 1, brand: 1, tags: 1, gender: 1, color: 1, material: 1, ageGroup: 1,
+            price: 1, discountPrice: 1, discountPercent: 1, stock: 1, rating: 1, numReviews: 1,
+            isFeatured: 1, isTrending: 1, createdAt: 1, categoryId: 1,
+            shortDescription: { $substrCP: [{ $ifNull: ['$shortDescription', ''] }, 0, 400] },
+            description: { $substrCP: [{ $ifNull: ['$description', ''] }, 0, 300] },
+            image: { $arrayElemAt: [{ $ifNull: ['$images.url', []] }, 0] },
+            colorNames: { $ifNull: ['$colorVariants.colorName', []] },
+          },
+        },
+      ],
+    }),
+    prisma.category.findMany({ select: { id: true, name: true, slug: true } }),
+  ]);
+  const catById = new Map(cats.map((c) => [c.id, c]));
+
+  return raw.map((r) => {
+    const categoryId = unwrap(r.categoryId) || null;
+    return {
+      id: unwrap(r._id),
+      name: r.name || '',
+      slug: r.slug || null,
+      brand: r.brand || null,
+      tags: Array.isArray(r.tags) ? r.tags : [],
+      gender: r.gender || '',
+      color: r.color || '',
+      material: r.material || '',
+      ageGroup: r.ageGroup || '',
+      shortDescription: r.shortDescription || '',
+      description: r.description || '',
+      price: num(r.price) || 0,
+      discountPrice: num(r.discountPrice) || 0,
+      discountPercent: num(r.discountPercent) || 0,
+      stock: num(r.stock) || 0,
+      rating: num(r.rating) || 0,
+      numReviews: num(r.numReviews) || 0,
+      isFeatured: !!r.isFeatured,
+      isTrending: !!r.isTrending,
+      createdAt: unwrap(r.createdAt) || 0,
+      categoryId,
+      images: r.image ? [{ url: r.image }] : [],
+      colorVariants: (r.colorNames || []).filter(Boolean).map((colorName) => ({ colorName })),
+      category: catById.get(categoryId) || null,
+    };
   });
+}
+
+// Vercel keeps the rows for 5 minutes and shares them between all its servers, so a server
+// that has just started does not wait on the database (whose plan sends data slowly).
+// Stored compressed: the plain rows are about 2.6 MB and Vercel caches items up to 2 MB.
+const loadPackedRows = unstable_cache(
+  async () => gzipSync(JSON.stringify(await loadIndexRowsFromDb())).toString('base64'),
+  ['search-index-rows-v2'],
+  { revalidate: 300, tags: [INDEX_TAG] },
+);
+const loadIndexRows = async () => JSON.parse(gunzipSync(Buffer.from(await loadPackedRows(), 'base64')).toString());
+
+async function buildIndex() {
+  let rows;
+  try {
+    rows = await loadIndexRows();
+  } catch {
+    // Not inside Next.js (tests, scripts): read the database directly
+    rows = await loadIndexRowsFromDb();
+  }
 
   const vocab = new Map(); // token -> document frequency (all fields)
   const strong = new Map(); // token -> document frequency (all fields except description)
@@ -262,11 +343,20 @@ async function buildIndex() {
 }
 
 export async function getSearchIndex() {
-  const fresh = cache.promise && Date.now() - cache.builtAt < TTL_MS;
-  if (!fresh) {
+  // First use: everyone waits for the one build
+  if (!cache.promise) {
     const promise = buildIndex();
-    cache = { builtAt: Date.now(), promise };
-    promise.catch(() => { if (cache.promise === promise) invalidateSearchIndex(); });
+    cache = { builtAt: Date.now(), promise, refreshing: false };
+    promise.catch(() => { if (cache.promise === promise) cache = { builtAt: 0, promise: null, refreshing: false }; });
+    return promise;
+  }
+  // Old index: keep serving it and build a fresh one in the background
+  if (Date.now() - cache.builtAt >= TTL_MS && !cache.refreshing) {
+    cache.refreshing = true;
+    const next = buildIndex();
+    next
+      .then(() => { cache = { builtAt: Date.now(), promise: next, refreshing: false }; })
+      .catch(() => { cache = { ...cache, builtAt: Date.now(), refreshing: false }; });
   }
   return cache.promise;
 }

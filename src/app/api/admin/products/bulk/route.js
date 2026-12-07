@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import prisma from '@/lib/prisma';
 import { invalidateSearchIndex } from '@/lib/search';
+import { revalidatePath } from 'next/cache';
 
 export async function POST(request) {
   try {
@@ -95,7 +96,11 @@ export async function POST(request) {
       }
     }
 
-    if (saved.length) invalidateSearchIndex();
+    if (saved.length) {
+      invalidateSearchIndex();
+      // Every cached product page is rebuilt on its next visit
+      revalidatePath('/products/[id]', 'page');
+    }
 
     return NextResponse.json({
       message: `${saved.length} products saved successfully`,

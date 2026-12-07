@@ -106,6 +106,7 @@ export default function Footer() {
               <ul>
                 <li><Link href="/">Home</Link></li>
                 <li><Link href="/products">All Products</Link></li>
+                <li><Link href="/guides">Buying Guides</Link></li>
                 <li><Link href="/contact">Contact</Link></li>
                 <li><Link href="/track-order">Track Order</Link></li>
                 <li><Link href="/shipping-policy">Shipping Policy</Link></li>

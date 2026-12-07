@@ -31,5 +31,12 @@ export default function PageTracker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, status === 'loading']);
 
+  // Link Microsoft Clarity recordings to the logged-in shopper
+  useEffect(() => {
+    if (userId && typeof window !== 'undefined' && typeof window.clarity === 'function') {
+      window.clarity('identify', userId);
+    }
+  }, [userId]);
+
   return null;
 }

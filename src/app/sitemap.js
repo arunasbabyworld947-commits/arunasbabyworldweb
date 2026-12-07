@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { SITE_URL } from '@/lib/seo';
 import { getSearchIndex } from '@/lib/search';
 import { isRealBrand } from '@/lib/categorySeo';
+import { GUIDES, GUIDES_UPDATED } from '@/lib/guides';
 
 // Served at /sitemap.xml; rebuilt at most once an hour
 export const revalidate = 3600;
@@ -18,6 +19,8 @@ export default async function sitemap() {
   const staticPages = [
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: `${SITE_URL}/products`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE_URL}/guides`, lastModified: new Date(GUIDES_UPDATED), changeFrequency: 'monthly', priority: 0.7 },
+    ...GUIDES.map((g) => ({ url: `${SITE_URL}/guides/${g.slug}`, lastModified: new Date(GUIDES_UPDATED), changeFrequency: 'monthly', priority: 0.7 })),
     ...['/about', '/contact'].map((p) => ({ url: `${SITE_URL}${p}`, lastModified: INFO_PAGES_UPDATED, changeFrequency: 'monthly', priority: 0.5 })),
     ...['/terms', '/privacy', '/refund-policy', '/shipping-policy'].map((p) => ({ url: `${SITE_URL}${p}`, lastModified: INFO_PAGES_UPDATED, changeFrequency: 'yearly', priority: 0.3 })),
   ];

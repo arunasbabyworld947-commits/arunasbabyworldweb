@@ -312,10 +312,13 @@
 }
 .autoScrollFadeLeft { left: 0; background: linear-gradient(to right, var(--white), transparent); }
 .autoScrollFadeRight { right: 0; background: linear-gradient(to left, var(--white), transparent); }
-.autoScrollTrackWrap { overflow: hidden; width: 100%; }
-.autoScrollTrack {
-  display: flex; gap: 8px; padding: 8px 12px; width: max-content; will-change: transform;
+.autoScrollTrackWrap {
+  overflow-x: auto; width: 100%; scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain;
 }
+.autoScrollTrackWrap::-webkit-scrollbar { display: none; }
+.autoScrollTrack { display: flex; gap: 8px; padding: 8px 12px; width: max-content; }
+.autoScrollTrack > * { scroll-snap-align: start; }
 
 .mobileCatPill {
   display: inline-flex; align-items: center; gap: 4px;

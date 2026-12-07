@@ -1,5 +1,3 @@
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Toaster } from 'react-hot-toast';
 import Script from 'next/script';
@@ -78,9 +76,9 @@ const CLARITY_PROJECT_ID = 'yvi9pf6emf';
 // ROOT LAYOUT
 // =========================================================
 
-export default async function RootLayout({ children }) {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id || '';
+// No per-visitor data is read here, so pages can be served ready-made from
+// Vercel's servers in India. Who is logged in is worked out in the browser.
+export default function RootLayout({ children }) {
 
   return (
     <html lang="en-IN">
@@ -134,30 +132,10 @@ export default async function RootLayout({ children }) {
         )}
 
         {/* ================================================= */}
-        {/* MICROSOFT CLARITY - LOGGED-IN USER IDENTIFICATION */}
-        {/* ================================================= */}
-
-        {userId && CLARITY_PROJECT_ID && (
-          <Script
-            id="clarity-identify"
-            strategy="afterInteractive"
-          >
-            {`
-              if (window.clarity) {
-                window.clarity(
-                  "identify",
-                  ${JSON.stringify(userId)}
-                );
-              }
-            `}
-          </Script>
-        )}
-
-        {/* ================================================= */}
         {/* APPLICATION PROVIDERS */}
         {/* ================================================= */}
 
-        <Providers session={session}>
+        <Providers>
           {children}
 
           {/* ============================================= */}

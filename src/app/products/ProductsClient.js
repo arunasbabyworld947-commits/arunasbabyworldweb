@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { useSearchParams, usePathname, useRouter } from 'next/navigation';
+import { useSearchParams, usePathname } from 'next/navigation';
 import ProductCard from '@/components/products/ProductCard';
 import styles from './ProductsClient.module.css';
 import Link from 'next/link';
@@ -84,36 +84,27 @@ function LoadMoreTrigger({ loading, onLoadMore }) {
    AUTO SCROLL CATEGORY BAR (Mobile)
 ============================================================ */
 function AutoScrollCatBar({ categories, currentCategory, handleCategoryClick, catLoading }) {
+  // A row the shopper swipes (like marketplace apps). It used to slide by itself, so a
+  // category could not be swiped back to and moved under the finger while tapping.
   const trackRef = useRef(null);
-  const isPaused = useRef(false);
-  const posRef = useRef(0);
-  const rafRef = useRef(null);
 
   const allItems = [
     { id: '', slug: 'all', name: 'All', icon: '🌟', productCount: 0 },
     ...categories,
   ];
 
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track || catLoading || allItems.length <= 1) return;
-    const step = () => {
-      if (!isPaused.current) {
-        posRef.current += 0.5;
-        const halfWidth = track.scrollWidth / 2;
-        if (posRef.current >= halfWidth) posRef.current = 0;
-        track.style.transform = `translateX(-${posRef.current}px)`;
-      }
-      rafRef.current = requestAnimationFrame(step);
-    };
-    rafRef.current = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [catLoading, categories.length]);
-
   const isCatActive = (cat) =>
     cat.id === ''
       ? !currentCategory
       : currentCategory === cat.id || currentCategory === cat.slug;
+
+  // Bring the current category into view
+  useEffect(() => {
+    const row = trackRef.current?.parentElement;
+    const active = trackRef.current?.querySelector('[aria-current="true"]');
+    // Sideways only, so the page itself never jumps
+    if (row && active) row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+  }, [currentCategory, catLoading]);
 
   if (catLoading) {
     return (
@@ -125,22 +116,16 @@ function AutoScrollCatBar({ categories, currentCategory, handleCategoryClick, ca
     );
   }
 
-  const doubled = [...allItems, ...allItems];
-
   return (
     <div className={styles.autoScrollWrap}>
       <div className={styles.autoScrollFadeLeft} />
-      <div
-        className={styles.autoScrollTrackWrap}
-        onMouseEnter={() => { isPaused.current = true; }}
-        onMouseLeave={() => { isPaused.current = false; }}
-        onTouchStart={() => { isPaused.current = true; }}
-        onTouchEnd={() => { isPaused.current = false; }}
-      >
+      <div className={styles.autoScrollTrackWrap}>
         <div ref={trackRef} className={styles.autoScrollTrack}>
-          {doubled.map((cat, i) => (
+          {allItems.map((cat) => (
             <button
-              key={`${cat.id || 'all'}-${i}`}
+              type="button"
+              key={cat.id || 'all'}
+              aria-current={isCatActive(cat) ? 'true' : undefined}
               className={`${styles.mobileCatPill} ${isCatActive(cat) ? styles.mobileCatPillActive : ''}`}
               onClick={() => handleCategoryClick(cat.id ? (cat.slug || cat.id) : '')}
             >
@@ -181,7 +166,6 @@ function prepareCategories(allCats = []) {
 export default function ProductsClient({ initialData = null }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const router = useRouter();
 
   // ✅ Build stable filter query string as string primitive to avoid loops
   const filterQueryString = searchParams.toString();
@@ -218,6 +202,17 @@ export default function ProductsClient({ initialData = null }) {
   }));
   // The server already loaded the first page for this URL: skip the first fetches
   const skipFirst = useRef({ products: !!initialData, brands: !!initialData?.brands });
+
+  // The text under the list (#listing-about) was written on the server for the category or
+  // brand the page opened with; hide it once the shopper switches to another one.
+  const openedWith = useRef({ category: searchParams.get('category') || '', brand: searchParams.get('brand') || '' });
+  useEffect(() => {
+    const about = document.getElementById('listing-about')?.closest('section');
+    if (!about) return;
+    const same = (searchParams.get('category') || '') === openedWith.current.category
+      && (searchParams.get('brand') || '') === openedWith.current.brand;
+    about.hidden = !same;
+  }, [searchParams]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeQuick, setActiveQuick] = useState('all');
 
@@ -241,8 +236,12 @@ export default function ProductsClient({ initialData = null }) {
 
     const qs = params.toString();
     const newUrl = qs ? `${pathname}?${qs}` : pathname;
-    router.replace(newUrl, { scroll: false });
-  }, [pathname, router]);
+    // Update the address in the browser only: the list below refetches by itself, so a
+    // filter applies at once instead of waiting for the server to rebuild the whole page.
+    // A new category or brand is a new page for the Back button; other filters replace.
+    const isNewPage = 'category' in newParams || ('brand' in newParams && !params.get('category'));
+    window.history[isNewPage ? 'pushState' : 'replaceState'](null, '', newUrl);
+  }, [pathname]);
 
   // Sync price slider display
   useEffect(() => {
@@ -400,7 +399,7 @@ export default function ProductsClient({ initialData = null }) {
     setLocalMax(String(PRICE_MAX));
     setActiveQuick('all');
     const q = new URLSearchParams(window.location.search).get('search');
-    router.replace(q ? `${pathname}?search=${encodeURIComponent(q)}` : pathname, { scroll: false });
+    window.history.replaceState(null, '', q ? `${pathname}?search=${encodeURIComponent(q)}` : pathname);
   };
 
   const handleCategoryClick = useCallback((categoryId) => {

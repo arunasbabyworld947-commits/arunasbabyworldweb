@@ -43,6 +43,11 @@ export function LocationProvider({ children }) {
 
     // 2. No saved location → silent IP lookup once the page is idle, so it never
     //    competes with page loading and never shows a browser permission prompt.
+    //    Tried once per visit: if the lookup service is busy, don't retry on every page.
+    try {
+      if (sessionStorage.getItem('locationLookupTried')) return;
+      sessionStorage.setItem('locationLookupTried', '1');
+    } catch {}
     const run = () => autoDetectLocation({ allowBrowserPrompt: false });
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(run, { timeout: 5000 });

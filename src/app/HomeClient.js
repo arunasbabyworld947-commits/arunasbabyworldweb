@@ -6,6 +6,7 @@ import ProductCard from '@/components/products/ProductCard';
 import useScrollReveal from '@/hooks/useScrollReveal';
 import styles from './HomeClient.module.css';
 import OfferPopupModal from "@/components/home/OfferPopupModal";
+import LazyVideo from '@/components/common/LazyVideo';
 
 
 /* ═══════════════════════════════════════
@@ -253,10 +254,11 @@ function SeasonBanner({ banners, sectionSettings = {} }) {
                 <div className="kidMediaWrap">
                   {mediaUrl ? (
                     isVideo ? (
-                      <video
+                      <LazyVideo
                         key={`${b.id}-${isActive}`}
                         src={mediaUrl}
-                        autoPlay loop muted={muted} playsInline
+                        active={isActive}
+                        muted={muted}
                         className="kidMedia"
                         onLoadedMetadata={e => {
                           const v = e.currentTarget;
@@ -613,7 +615,7 @@ function PromoSection({ banners, sectionSettings = {} }) {
                     <div className="promoMediaWrap">
                       {mediaUrl ? (
                         isVideo ? (
-                          <video key={`${b.id}-${isActive}`} src={mediaUrl} aria-label={cardAlt} autoPlay loop muted playsInline className="promoMedia" />
+                          <LazyVideo key={`${b.id}-${isActive}`} src={mediaUrl} active={isActive} aria-label={cardAlt} className="promoMedia" />
                         ) : (
                           <img src={mediaUrl} alt={cardAlt} className="promoMedia" loading="lazy" />
                         )
@@ -1284,7 +1286,7 @@ function DynamicCustomSection({ sectionKey, banners = [], sectionSettings = {} }
                   <div className="dynamicImgWrap" style={{ background: frontImg ? '#f8f8f8' : `${color}15` }}>
                     {frontImg ? (
                       isVideo ? (
-                        <video src={frontImg} autoPlay loop muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <LazyVideo src={frontImg} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       ) : (
                         <img src={frontImg} alt={banner.title || 'Arunas Baby World offer'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       )

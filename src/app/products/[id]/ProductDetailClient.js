@@ -16,7 +16,6 @@ export default function ProductDetailClient({ id, initialProduct = null }) {
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity,      setQuantity]      = useState(1);
   const [tab,           setTab]           = useState('description');
-  const [imgLoaded,     setImgLoaded]     = useState(false);
 
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [selectedSize,     setSelectedSize]     = useState('');
@@ -53,6 +52,12 @@ export default function ProductDetailClient({ id, initialProduct = null }) {
       usedInitial.current = true;
       initVariant(initialProduct);
       loadRelated(initialProduct);
+      // The page itself can be up to a couple of minutes old (it is cached for speed):
+      // refresh price and stock quietly in the background
+      fetch(`/api/products/${id}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => { if (d?.product?.id === id) setProduct(d.product); })
+        .catch(() => {});
       return;
     }
     usedInitial.current = true;
@@ -61,7 +66,6 @@ export default function ProductDetailClient({ id, initialProduct = null }) {
     setSelectedImage(0);
     setSelectedColorIdx(0);
     setSelectedSize('');
-    setImgLoaded(false);
     fetch(`/api/products/${id}`)
       .then(r => r.json())
       .then(d => {
@@ -100,7 +104,6 @@ export default function ProductDetailClient({ id, initialProduct = null }) {
   const handleColorChange = (idx) => {
     setSelectedColorIdx(idx);
     setSelectedImage(0);
-    setImgLoaded(false);
     setQuantity(1);
     setProgress(0);
     clearInterval(intervalRef.current);
@@ -133,7 +136,6 @@ export default function ProductDetailClient({ id, initialProduct = null }) {
     intervalRef.current = setInterval(() => {
       setSelectedImage(prev => {
         const next = (prev + 1) % displayImages.length;
-        setImgLoaded(false);
         return next;
       });
       step = 0;
@@ -148,7 +150,6 @@ export default function ProductDetailClient({ id, initialProduct = null }) {
 
   const goToSlide = useCallback((index) => {
     setSelectedImage(index);
-    setImgLoaded(false);
     setProgress(0);
     clearInterval(intervalRef.current);
     clearInterval(progressRef.current);
@@ -287,28 +288,17 @@ export default function ProductDetailClient({ id, initialProduct = null }) {
                   boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
                 }}
               >
-                {!imgLoaded && (
-                  <div style={{
-                    position: 'absolute', inset: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '4rem', opacity: 0.3,
-                  }}>🖼️</div>
-                )}
-
                 <Image
                   src={displayImages[selectedImage]?.url || displayImages[0]?.url}
                   alt={product.name}
                   width={600}
                   height={600}
-                  ref={(n) => { if (n && n.complete && n.naturalWidth > 0 && !imgLoaded) setImgLoaded(true); }}
-                  onLoad={() => setImgLoaded(true)}
                   priority
+                  fetchPriority="high"
                   style={{
                     width: '100%',
                     height: '100%',
                     objectFit: 'contain',
-                    opacity: imgLoaded ? 1 : 0,
-                    transition: 'opacity 0.3s ease',
                     padding: '20px',
                   }}
                 />

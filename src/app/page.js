@@ -7,6 +7,7 @@ import { getSearchIndex } from '@/lib/search';
 import { categorySeo, ALL_PRODUCTS_SEO, isRealBrand } from '@/lib/categorySeo';
 import { STORE } from '@/lib/policies';
 import CategorySeoContent from '@/components/seo/CategorySeoContent';
+import { GUIDES } from '@/lib/guides';
 import {
   pageMetadata,
   JsonLd,
@@ -18,8 +19,8 @@ import {
   RETURN_POLICY_LD,
 } from '@/lib/seo';
 
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+// Rebuilt at most once a minute, so banner and product changes show within a minute
+export const revalidate = 60;
 
 export const metadata = pageMetadata({
   title: 'Online Baby Store India - Baby Products & Toys | Arunas Baby World',
@@ -140,6 +141,7 @@ export default async function HomePage() {
         intro={ALL_PRODUCTS_SEO.intro}
         categoryLinks={introLinks.categoryLinks}
         brandLinks={introLinks.brandLinks}
+        guideLinks={GUIDES.map((g) => ({ label: g.title, href: `/guides/${g.slug}` }))}
         faqs={categorySeo({ slug: '', name: 'baby products' }).faqs}
       />
     </MainLayout>

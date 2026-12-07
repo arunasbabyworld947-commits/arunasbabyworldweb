@@ -5,7 +5,7 @@ import styles from './CategorySeoContent.module.css';
  * Server-rendered text under a product listing: an introduction, popular brands,
  * related categories and FAQs. Gives search engines real content and internal links.
  */
-export default function CategorySeoContent({ heading, headingLevel = 2, intro = [], brandLinks = [], categoryLinks = [], faqs = [] }) {
+export default function CategorySeoContent({ heading, headingLevel = 2, intro = [], brandLinks = [], categoryLinks = [], guideLinks = [], faqs = [] }) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
   return (
     <section className={styles.wrap} aria-labelledby="listing-about">
@@ -29,6 +29,17 @@ export default function CategorySeoContent({ heading, headingLevel = 2, intro = 
             <h3 className={styles.sub}>Shop by category</h3>
             <ul className={styles.links}>
               {categoryLinks.map((l) => (
+                <li key={l.href}><Link href={l.href}>{l.label}</Link></li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {guideLinks.length > 0 && (
+          <>
+            <h3 className={styles.sub}>Buying guides</h3>
+            <ul className={styles.links}>
+              {guideLinks.map((l) => (
                 <li key={l.href}><Link href={l.href}>{l.label}</Link></li>
               ))}
             </ul>

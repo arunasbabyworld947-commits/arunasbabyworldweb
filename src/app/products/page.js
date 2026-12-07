@@ -9,6 +9,7 @@ import { getSearchIndex, brandKey } from '@/lib/search';
 import { listingQuery, toSearchParams } from '@/lib/listingParams';
 import { categorySeo, brandSeo, ALL_PRODUCTS_SEO, isRealBrand } from '@/lib/categorySeo';
 import { pageMetadata, JsonLd, absoluteUrl, SITE_NAME } from '@/lib/seo';
+import { GUIDES } from '@/lib/guides';
 
 // Finds the category named in ?category= (slug, name or old database ID)
 const findCategory = cache(async (value) => {
@@ -209,12 +210,17 @@ export default async function ProductsPage({ searchParams }) {
 
     // Brand pages link to the brand's categories; other pages link to popular brands
     const brandLinks = brand && !category ? [] : topBrands;
+    // Guides that point to this category (all guides on the main products page)
+    const guides = category
+      ? GUIDES.filter((g) => g.sections.some((s) => (s.links || []).some((l) => l.href === `/products?category=${category.slug}`)))
+      : brand ? [] : GUIDES;
     seoBlock = (
       <CategorySeoContent
         heading={category || brand ? `Buy ${seo.h1} Online in India` : 'Online Baby Store Delivering Across India'}
         intro={seo.intro}
         brandLinks={brandLinks.map((b) => ({ label: b, href: `/products?brand=${encodeURIComponent(b)}` }))}
         categoryLinks={categoryLinks.slice(0, 40).map((c) => ({ label: categorySeo(c).h1, href: `/products?category=${c.slug}` }))}
+        guideLinks={guides.map((g) => ({ label: g.title, href: `/guides/${g.slug}` }))}
         faqs={seo.faqs}
       />
     );
